@@ -1,116 +1,560 @@
-
 <!DOCTYPE html>
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090a0d">
 <title>ABL ALL-STAR | Oy Ver</title>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 :root {
-  --orange:#ff7628;
-  --navy:#101827;
-  --panel:#192438;
-  --muted:#aab5c6;
+  --black: #08090c;
+  --dark: #111318;
+  --panel: #191c22;
+  --silver: #dce0e5;
+  --muted: #a4aab3;
+  --line: rgba(220,224,229,.2);
+  --orange: #ff7628;
 }
-*{box-sizing:border-box}
-body{
-  margin:0;
-  background:var(--navy);
-  color:white;
-  font-family:Arial,sans-serif;
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: #fff;
+  font-family: Arial, Helvetica, sans-serif;
+  background:
+    linear-gradient(112deg,
+      #08090c 0%,
+      #111318 48.5%,
+      #e8e9eb 49.5%,
+      #fff 100%);
+  background-attachment: fixed;
 }
-header{
-  text-align:center;
-  padding:45px 15px 35px;
-  background:linear-gradient(140deg,#101827,#263d5d);
-  border-bottom:3px solid var(--orange);
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  opacity: .13;
+  background-image:
+    linear-gradient(rgba(255,255,255,.12) 1px, transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.12) 1px, transparent 1px);
+  background-size: 36px 36px;
 }
-.logo{
-  color:var(--orange);
-  font-size:15px;
-  font-weight:bold;
-  letter-spacing:5px;
+
+a { color: inherit; text-decoration: none; }
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+  padding: 35px 18px 38px;
+  background:
+    radial-gradient(ellipse at 50% 0%, #343941 0%, #15171c 48%, #08090c 100%);
+  border-bottom: 1px solid #858b94;
+  box-shadow: 0 15px 45px #0008;
 }
-h1{font-size:clamp(38px,8vw,68px);margin:12px 0}
-header p{color:var(--muted)}
-.container{max-width:1100px;margin:auto;padding:25px 16px}
-.stats{
-  display:flex;justify-content:center;gap:35px;
-  margin-bottom:25px;text-align:center;
+
+.hero::before,
+.hero::after {
+  content: "";
+  position: absolute;
+  height: 2px;
+  width: 35%;
+  top: 50%;
+  background: linear-gradient(90deg,transparent,#dce0e5,transparent);
+  opacity: .55;
 }
-.stat strong{display:block;color:var(--orange);font-size:28px}
-.stat span{color:var(--muted);font-size:12px}
-.controls{
-  display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px;
+
+.hero::before { left: -8%; }
+.hero::after { right: -8%; }
+
+.hero-inner {
+  max-width: 900px;
+  margin: auto;
+  position: relative;
+  z-index: 1;
 }
-input,select{
-  background:var(--panel);color:white;
-  border:1px solid #35435a;border-radius:9px;
-  padding:13px;font-size:15px;
+
+.logo {
+  display: block;
+  width: min(290px, 65vw);
+  height: auto;
+  margin: 0 auto 8px;
+  filter: drop-shadow(0 12px 18px #000b);
 }
-input{flex:1;min-width:180px}
-select{min-width:160px}
-.grid{
-  display:grid;
-  grid-template-columns:repeat(auto-fill,minmax(210px,1fr));
-  gap:14px;
+
+.eyebrow {
+  color: #b9bec6;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 5px;
+  text-transform: uppercase;
+  margin-top: 10px;
 }
-.player{
-  background:var(--panel);
-  border:1px solid #35435a;
-  border-radius:13px;padding:19px;
-  transition:.2s;
+
+h1 {
+  margin: 8px 0 5px;
+  font-size: clamp(42px, 8vw, 78px);
+  line-height: .95;
+  font-weight: 1000;
+  letter-spacing: 3px;
+  color: #f5f6f7;
+  text-shadow: 0 3px 0 #777, 0 7px 18px #000;
 }
-.player:hover{border-color:var(--orange);transform:translateY(-3px)}
-.number{color:var(--orange);font-size:30px;font-weight:bold}
-.player h3{margin:10px 0 5px;font-size:18px}
-.team{color:var(--muted);font-size:13px}
-.position{color:#d4dceb;font-size:12px;margin-top:8px}
-.vote-btn,.submit-btn{
-  width:100%;margin-top:15px;padding:12px;
-  border:0;border-radius:8px;
-  background:var(--orange);color:white;
-  font-weight:bold;font-size:14px;cursor:pointer;
+
+.hero p {
+  color: #c3c7ce;
+  font-size: 15px;
+  letter-spacing: 1px;
+  margin: 15px 0 0;
 }
-button:disabled{opacity:.5;cursor:not-allowed}
-.vote-btn:hover,.submit-btn:hover{background:#e85d13}
-#status{text-align:center;color:var(--muted);padding:25px}
-.modal{
-  display:none;position:fixed;inset:0;
-  background:#000b;z-index:5;
-  align-items:center;justify-content:center;padding:15px;
+
+.hero-line {
+  width: 110px;
+  height: 3px;
+  margin: 20px auto 0;
+  background: linear-gradient(90deg,#777,#fff,#777);
+  border-radius: 5px;
 }
-.modal-box{
-  background:var(--panel);padding:25px;
-  border-radius:15px;width:100%;max-width:400px;
+
+.socials {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 11px;
+  margin-top: 24px;
 }
-.modal-box h2{margin-top:0}
-.modal-box input{width:100%;margin:10px 0}
-.close{
-  float:right;background:none;border:0;color:white;
-  font-size:24px;cursor:pointer;
+
+.social-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-width: 145px;
+  padding: 11px 17px;
+  color: #f4f5f6;
+  background: linear-gradient(145deg,#30343b,#111318);
+  border: 1px solid #777e88;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  transition: .2s;
 }
-#message{margin-top:15px;text-align:center;font-size:14px}
-footer{text-align:center;color:var(--muted);padding:30px;font-size:12px}
+
+.social-link:hover {
+  transform: translateY(-3px);
+  border-color: #fff;
+  box-shadow: 0 7px 22px #0008;
+}
+
+.social-link svg {
+  width: 17px;
+  height: 17px;
+  fill: currentColor;
+}
+
+.container {
+  width: min(1120px, calc(100% - 30px));
+  margin: 35px auto 0;
+  padding: 28px;
+  background: rgba(12,14,18,.96);
+  border: 1px solid #777e88;
+  border-radius: 15px;
+  box-shadow: 0 20px 55px #0008;
+}
+
+.section-heading {
+  text-align: center;
+  margin-bottom: 25px;
+}
+
+.section-heading .small {
+  color: #aeb4bd;
+  font-size: 10px;
+  font-weight: bold;
+  letter-spacing: 4px;
+}
+
+.section-heading h2 {
+  margin: 8px 0;
+  font-size: clamp(25px,4vw,37px);
+  letter-spacing: 2px;
+  color: #f0f1f3;
+  text-shadow: 0 2px 8px #000;
+}
+
+.section-heading p {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 0;
+}
+
+.stats {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin: 25px auto 30px;
+  flex-wrap: wrap;
+}
+
+.stat {
+  min-width: 135px;
+  padding: 16px 25px;
+  text-align: center;
+  background: linear-gradient(145deg,#292d34,#111318);
+  border: 1px solid #626974;
+  border-radius: 9px;
+  box-shadow: inset 0 1px 0 #ffffff18;
+}
+
+.stat strong {
+  display: block;
+  font-size: 30px;
+  color: #f0f1f3;
+  text-shadow: 0 2px 8px #fff3;
+}
+
+.stat span {
+  display: block;
+  margin-top: 5px;
+  color: #aeb4bd;
+  font-size: 10px;
+  font-weight: bold;
+  letter-spacing: 2px;
+}
+
+.controls {
+  display: flex;
+  gap: 12px;
+  margin: 0 0 25px;
+  flex-wrap: wrap;
+}
+
+input, select {
+  color: #fff;
+  background: #171a20;
+  border: 1px solid #555d68;
+  border-radius: 8px;
+  padding: 14px 15px;
+  font-size: 14px;
+  outline: none;
+}
+
+input:focus, select:focus {
+  border-color: #dce0e5;
+  box-shadow: 0 0 0 3px #dce0e51a;
+}
+
+input::placeholder { color: #9299a3; }
+
+.controls input {
+  flex: 1;
+  min-width: 190px;
+}
+
+.controls select { min-width: 190px; }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(220px,1fr));
+  gap: 15px;
+}
+
+.player {
+  position: relative;
+  overflow: hidden;
+  padding: 20px;
+  background: linear-gradient(145deg,#272b32,#15171c 70%);
+  border: 1px solid #505762;
+  border-radius: 10px;
+  transition: .22s ease;
+}
+
+.player::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg,#555,#f1f2f3,#777);
+}
+
+.player:hover {
+  transform: translateY(-5px);
+  border-color: #dce0e5;
+  box-shadow: 0 12px 28px #0009;
+}
+
+.player-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.number {
+  font-size: 32px;
+  font-weight: 900;
+  color: #e4e6e9;
+  text-shadow: 0 2px 7px #fff2;
+}
+
+.player-tag {
+  padding: 5px 8px;
+  border: 1px solid #626974;
+  border-radius: 4px;
+  color: #bfc4cc;
+  font-size: 9px;
+  letter-spacing: 1px;
+  font-weight: bold;
+}
+
+.player h3 {
+  margin: 15px 0 7px;
+  font-size: 18px;
+  line-height: 1.25;
+  color: #fff;
+}
+
+.team {
+  color: #c1c6ce;
+  font-size: 12px;
+  letter-spacing: .5px;
+}
+
+.position {
+  color: #9299a3;
+  font-size: 11px;
+  margin-top: 9px;
+}
+
+.vote-btn, .submit-btn {
+  width: 100%;
+  margin-top: 18px;
+  padding: 13px 10px;
+  border: 1px solid #e1e3e6;
+  border-radius: 6px;
+  color: #111318;
+  background: linear-gradient(110deg,#aeb3ba,#fff,#b8bdc4);
+  font-weight: 900;
+  font-size: 11px;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.vote-btn:hover, .submit-btn:hover {
+  background: linear-gradient(110deg,#fff,#d8dce1,#fff);
+  transform: translateY(-2px);
+  box-shadow: 0 5px 16px #fff2;
+}
+
+button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+#status {
+  text-align: center;
+  color: #b9bec6;
+  padding: 22px;
+  font-size: 14px;
+}
+
+.modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  align-items: center;
+  justify-content: center;
+  padding: 15px;
+  background: rgba(0,0,0,.82);
+  backdrop-filter: blur(7px);
+}
+
+.modal-box {
+  width: 100%;
+  max-width: 420px;
+  padding: 28px;
+  background: linear-gradient(145deg,#292d34,#111318);
+  border: 1px solid #aeb4bd;
+  border-radius: 12px;
+  box-shadow: 0 20px 70px #000;
+}
+
+.modal-box h2 {
+  margin: 0 0 12px;
+  font-size: 25px;
+  color: #f1f2f4;
+}
+
+.modal-box p {
+  color: #c3c7ce;
+  font-size: 14px;
+}
+
+.modal-box label {
+  display: block;
+  margin-top: 20px;
+  color: #dce0e5;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.modal-box input {
+  width: 100%;
+  margin-top: 9px;
+}
+
+.close {
+  float: right;
+  background: none;
+  border: 0;
+  color: #fff;
+  font-size: 27px;
+  cursor: pointer;
+}
+
+#message {
+  margin-top: 15px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+footer {
+  text-align: center;
+  padding: 30px 15px;
+  color: #aeb4bd;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+.footer-socials {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  margin-bottom: 13px;
+  flex-wrap: wrap;
+}
+
+.footer-socials a {
+  color: #e0e3e7;
+  font-weight: bold;
+  font-size: 11px;
+}
+
+.footer-socials a:hover { color: var(--orange); }
+
+@media(max-width:600px) {
+  body {
+    background: linear-gradient(160deg,#08090c 0%,#17191e 49%,#e9eaec 50%,#fff 100%);
+    background-attachment: fixed;
+  }
+
+  .hero { padding: 28px 12px 30px; }
+  .logo { width: min(235px,68vw); }
+  .eyebrow { font-size: 9px; letter-spacing: 3px; }
+  .hero p { font-size: 13px; }
+  .container {
+    width: calc(100% - 18px);
+    padding: 20px 13px;
+    margin-top: 18px;
+  }
+  .stats { gap: 9px; }
+  .stat { min-width: 112px; padding: 13px 15px; }
+  .stat strong { font-size: 25px; }
+  .controls { flex-direction: column; }
+  .controls input, .controls select {
+    width: 100%;
+    min-width: 0;
+  }
+  .grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+  .player { padding: 14px 11px; }
+  .player h3 { font-size: 14px; }
+  .number { font-size: 27px; }
+  .player-tag { font-size: 8px; padding: 4px 5px; }
+  .vote-btn { font-size: 9px; padding: 12px 5px; }
+  .social-link { min-width: 135px; padding: 10px 12px; }
+}
+
+@media(max-width:360px) {
+  .grid { grid-template-columns: 1fr; }
+}
 </style>
 </head>
+
 <body>
 
-<header>
-  <div class="logo">AMATÖR BASKETBOL LİGİ</div>
-  <h1>ALL-STAR</h1>
-  <p>Yıldızını seç, oyunu kullan!</p>
+<header class="hero">
+  <div class="hero-inner">
+    <img class="logo"
+         src="abl-logo-transparent.png"
+         alt="ABL Arnavutköy Basketball League"
+         onerror="this.style.display='none';">
+
+    <div class="eyebrow">Arnavutköy Basketball League</div>
+    <h1>ALL-STAR</h1>
+    <p>Yıldızını seç. Oyunu kullan. All-Star'ı sen belirle.</p>
+    <div class="hero-line"></div>
+
+    <div class="socials">
+      <a class="social-link"
+         href="https://www.instagram.com/arnavutkoy.bballeague/"
+         target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zm0 2.2A2.8 2.8 0 0 0 4.2 7v10A2.8 2.8 0 0 0 7 19.8h10a2.8 2.8 0 0 0 2.8-2.8V7A2.8 2.8 0 0 0 17 4.2H7zm5 2.3a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11zm0 2.2a3.3 3.3 0 1 0 0 6.6 3.3 3.3 0 0 0 0-6.6zm5.8-3.1a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6z"/>
+        </svg>
+        INSTAGRAM
+      </a>
+
+      <a class="social-link"
+         href="https://www.youtube.com/@A.B.L-TV"
+         target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/>
+        </svg>
+        YOUTUBE
+      </a>
+    </div>
+  </div>
 </header>
 
 <main class="container">
+
+  <div class="section-heading">
+    <div class="small">THE PEOPLE'S CHOICE</div>
+    <h2>OYUNCUNU SEÇ</h2>
+    <p>Favori oyuncuna oy ver, All-Star kadrosunu birlikte oluşturalım.</p>
+  </div>
+
   <div class="stats">
-    <div class="stat"><strong id="teamCount">-</strong><span>TAKIM</span></div>
-    <div class="stat"><strong id="playerCount">-</strong><span>OYUNCU</span></div>
+    <div class="stat">
+      <strong id="teamCount">-</strong>
+      <span>TAKIM</span>
+    </div>
+    <div class="stat">
+      <strong id="playerCount">-</strong>
+      <span>OYUNCU</span>
+    </div>
   </div>
 
   <div class="controls">
-    <input id="search" placeholder="Oyuncu ara...">
+    <input id="search" type="search" placeholder="Oyuncu adı ara...">
     <select id="teamFilter">
       <option value="">Bütün Takımlar</option>
     </select>
@@ -118,21 +562,39 @@ footer{text-align:center;color:var(--muted);padding:30px;font-size:12px}
 
   <div id="status">Oyuncular yükleniyor...</div>
   <div class="grid" id="players"></div>
+
 </main>
 
 <div class="modal" id="voteModal">
   <div class="modal-box">
-    <button class="close" onclick="closeModal()">×</button>
-    <h2>Oyunu Kullan</h2>
+    <button class="close" onclick="closeModal()" aria-label="Kapat">×</button>
+    <div class="eyebrow">ABL ALL-STAR</div>
+    <h2>OYUNU KULLAN</h2>
     <p id="selectedPlayer"></p>
-    <label>Instagram kullanıcı adın</label>
-    <input id="instagram" placeholder="@kullaniciadi" maxlength="31">
-    <button class="submit-btn" id="submitVote" onclick="submitVote()">OYUMU GÖNDER</button>
-    <div id="message"></div>
+
+    <label for="instagram">Instagram kullanıcı adın</label>
+    <input id="instagram"
+           placeholder="@kullaniciadi"
+           maxlength="31"
+           autocomplete="off">
+
+    <button class="submit-btn" id="submitVote" onclick="submitVote()">
+      OYUMU GÖNDER
+    </button>
+
+    <div id="message" aria-live="polite"></div>
   </div>
 </div>
 
-<footer>ABL ALL-STAR © 2026</footer>
+<footer>
+  <div class="footer-socials">
+    <a href="https://www.instagram.com/arnavutkoy.bballeague/"
+       target="_blank" rel="noopener noreferrer">INSTAGRAM</a>
+    <a href="https://www.youtube.com/@A.B.L-TV"
+       target="_blank" rel="noopener noreferrer">YOUTUBE</a>
+  </div>
+  ABL ALL-STAR © 2026 · ARNAVUTKÖY BASKETBALL LEAGUE
+</footer>
 
 <script>
 const SUPABASE_URL = "https://qpffmtsatvrytbdpiwlr.supabase.co";
@@ -144,144 +606,181 @@ let players = [];
 let teams = [];
 let selected = null;
 
-async function loadData(){
+async function loadData() {
   try {
     const [teamResult, playerResult] = await Promise.all([
       db.from("teams").select("id,name,code").order("name"),
       db.from("players")
         .select("id,name,position,team_id,jersey_number,is_active")
-        .eq("is_active",true)
+        .eq("is_active", true)
         .order("display_order")
     ]);
 
-    if(teamResult.error) throw teamResult.error;
-    if(playerResult.error) throw playerResult.error;
+    if (teamResult.error) throw teamResult.error;
+    if (playerResult.error) throw playerResult.error;
 
     teams = teamResult.data || [];
     players = playerResult.data || [];
 
-    document.getElementById("teamCount").textContent=teams.length;
-    document.getElementById("playerCount").textContent=players.length;
+    document.getElementById("teamCount").textContent = teams.length;
+    document.getElementById("playerCount").textContent = players.length;
 
-    const filter=document.getElementById("teamFilter");
-    teams.forEach(team=>{
-      const option=document.createElement("option");
-      option.value=team.id;
-      option.textContent=team.name;
+    const filter = document.getElementById("teamFilter");
+
+    teams.forEach(team => {
+      const option = document.createElement("option");
+      option.value = team.id;
+      option.textContent = team.name;
       filter.appendChild(option);
     });
 
     renderPlayers();
-  } catch(error){
+
+  } catch (error) {
     document.getElementById("status").textContent =
-      "Veriler yüklenemedi: "+error.message;
+      "Veriler yüklenemedi: " + error.message;
   }
 }
 
-function renderPlayers(){
-  const search=document.getElementById("search").value.toLocaleLowerCase("tr");
-  const teamId=document.getElementById("teamFilter").value;
-  const list=players.filter(p=>{
-    const team=teams.find(t=>t.id===p.team_id);
+function renderPlayers() {
+  const search = document.getElementById("search")
+    .value.toLocaleLowerCase("tr");
+
+  const teamId = document.getElementById("teamFilter").value;
+
+  const list = players.filter(p => {
+    const team = teams.find(t => t.id === p.team_id);
+
     return p.name.toLocaleLowerCase("tr").includes(search)
-      && (!teamId || p.team_id===teamId);
+      && (!teamId || p.team_id === teamId);
   });
 
-  const container=document.getElementById("players");
-  container.innerHTML="";
+  const container = document.getElementById("players");
+  container.innerHTML = "";
 
   document.getElementById("status").textContent =
     list.length ? "" : "Oyuncu bulunamadı.";
 
-  list.forEach(p=>{
-    const team=teams.find(t=>t.id===p.team_id);
-    const card=document.createElement("article");
-    card.className="player";
+  list.forEach(p => {
+    const team = teams.find(t => t.id === p.team_id);
 
-    const number=document.createElement("div");
-    number.className="number";
-    number.textContent=p.jersey_number ?? "—";
+    const card = document.createElement("article");
+    card.className = "player";
 
-    const name=document.createElement("h3");
-    name.textContent=p.name;
+    const top = document.createElement("div");
+    top.className = "player-top";
 
-    const teamName=document.createElement("div");
-    teamName.className="team";
-    teamName.textContent=team ? team.name : "Takım belirtilmemiş";
+    const number = document.createElement("div");
+    number.className = "number";
+    number.textContent = p.jersey_number ?? "—";
 
-    const position=document.createElement("div");
-    position.className="position";
-    position.textContent=p.position || "Basketbolcu";
+    const tag = document.createElement("span");
+    tag.className = "player-tag";
+    tag.textContent = "ABL ALL-STAR";
 
-    const button=document.createElement("button");
-    button.className="vote-btn";
-    button.textContent="BU OYUNCUYA OY VER";
-    button.onclick=()=>openModal(p);
+    top.append(number, tag);
 
-    card.append(number,name,teamName,position,button);
+    const name = document.createElement("h3");
+    name.textContent = p.name;
+
+    const teamName = document.createElement("div");
+    teamName.className = "team";
+    teamName.textContent = team ? team.name : "Takım belirtilmemiş";
+
+    const position = document.createElement("div");
+    position.className = "position";
+    position.textContent = p.position || "Basketbolcu";
+
+    const button = document.createElement("button");
+    button.className = "vote-btn";
+    button.textContent = "BU OYUNCUYA OY VER";
+    button.onclick = () => openModal(p);
+
+    card.append(top, name, teamName, position, button);
     container.appendChild(card);
   });
 }
 
-function openModal(player){
-  selected=player;
-  document.getElementById("selectedPlayer").textContent=
-    "Seçimin: "+player.name;
-  document.getElementById("instagram").value="";
-  document.getElementById("message").textContent="";
-  document.getElementById("voteModal").style.display="flex";
+function openModal(player) {
+  selected = player;
+
+  document.getElementById("selectedPlayer").textContent =
+    "Seçimin: " + player.name;
+
+  document.getElementById("instagram").value = "";
+  document.getElementById("message").textContent = "";
+
+  const button = document.getElementById("submitVote");
+  button.disabled = false;
+  button.textContent = "OYUMU GÖNDER";
+
+  document.getElementById("voteModal").style.display = "flex";
 }
 
-function closeModal(){
-  document.getElementById("voteModal").style.display="none";
+function closeModal() {
+  document.getElementById("voteModal").style.display = "none";
 }
 
-async function submitVote(){
-  if(!selected)return;
+document.getElementById("voteModal").addEventListener("click", function(e) {
+  if (e.target === this) closeModal();
+});
 
-  const username=document.getElementById("instagram").value.trim();
-  const button=document.getElementById("submitVote");
-  const message=document.getElementById("message");
+document.addEventListener("keydown", function(e) {
+  if (e.key === "Escape") closeModal();
+});
 
-  if(!/^@?[a-zA-Z0-9._]{1,30}$/.test(username)){
-    message.textContent="Geçerli bir Instagram kullanıcı adı gir.";
+async function submitVote() {
+  if (!selected) return;
+
+  const username = document.getElementById("instagram").value.trim();
+  const button = document.getElementById("submitVote");
+  const message = document.getElementById("message");
+
+  if (!/^@?[a-zA-Z0-9._]{1,30}$/.test(username)) {
+    message.style.color = "#ff9b75";
+    message.textContent = "Geçerli bir Instagram kullanıcı adı gir.";
     return;
   }
 
-  button.disabled=true;
-  button.textContent="GÖNDERİLİYOR...";
-  message.textContent="";
+  button.disabled = true;
+  button.textContent = "GÖNDERİLİYOR...";
+  message.textContent = "";
 
-  try{
-    const {data,error}=await db.rpc("submit_daily_vote",{
-      p_player_id:selected.id,
-      p_instagram_username:username
+  try {
+    const { data, error } = await db.rpc("submit_daily_vote", {
+      p_player_id: selected.id,
+      p_instagram_username: username
     });
 
-    if(error)throw error;
+    if (error) throw error;
 
-    if(data && data.success){
-      message.textContent="✓ "+data.message;
-      message.style.color="#5cdb91";
-      button.textContent="OY KAYDEDİLDİ";
-    }else{
-      message.textContent=data?.message || "Oy kaydedilemedi.";
-      message.style.color="#ff9b75";
-      button.disabled=false;
-      button.textContent="OYUMU GÖNDER";
+    if (data && data.success) {
+      message.textContent = "✓ " + data.message;
+      message.style.color = "#8de0a9";
+      button.textContent = "OY KAYDEDİLDİ";
+    } else {
+      message.textContent = data?.message || "Oy kaydedilemedi.";
+      message.style.color = "#ff9b75";
+      button.disabled = false;
+      button.textContent = "OYUMU GÖNDER";
     }
-  }catch(error){
-    message.textContent="Hata: "+error.message;
-    message.style.color="#ff9b75";
-    button.disabled=false;
-    button.textContent="OYUMU GÖNDER";
+
+  } catch (error) {
+    message.textContent = "Hata: " + error.message;
+    message.style.color = "#ff9b75";
+    button.disabled = false;
+    button.textContent = "OYUMU GÖNDER";
   }
 }
 
-document.getElementById("search").addEventListener("input",renderPlayers);
-document.getElementById("teamFilter").addEventListener("change",renderPlayers);
+document.getElementById("search")
+  .addEventListener("input", renderPlayers);
+
+document.getElementById("teamFilter")
+  .addEventListener("change", renderPlayers);
 
 loadData();
 </script>
+
 </body>
 </html>
