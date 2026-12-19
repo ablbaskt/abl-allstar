@@ -4,25 +4,34 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ABL Yönetim Paneli</title>
+<title>ABL Yönetim Merkezi</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#090909;color:white;font-family:Arial,sans-serif;padding:25px}
-.container{max-width:850px;margin:45px auto}
+body{margin:0;background:#090909;color:#fff;font-family:Arial,sans-serif;padding:20px}
+.container{max-width:1000px;margin:35px auto}
 h1{letter-spacing:2px}
-.card{background:#171717;border:1px solid #333;border-radius:14px;padding:24px;margin-top:20px}
-input{width:100%;padding:14px;margin:8px 0;background:#222;color:white;border:1px solid #444;border-radius:8px}
-button{padding:13px 20px;background:white;color:black;border:0;border-radius:8px;font-weight:bold;cursor:pointer;margin-top:10px}
+.card{background:#171717;border:1px solid #333;border-radius:14px;padding:22px;margin:18px 0}
+input,select{width:100%;padding:13px;margin:7px 0;background:#222;color:white;border:1px solid #444;border-radius:8px}
+button{padding:12px 17px;background:#fff;color:#111;border:0;border-radius:8px;font-weight:bold;cursor:pointer;margin:5px 3px 5px 0}
+button.secondary{background:#333;color:white}
+button.danger{background:#8c2929;color:white}
 .hidden{display:none}
-.player{display:flex;justify-content:space-between;gap:15px;padding:15px;border-bottom:1px solid #333}
-.count{font-weight:bold;color:#ddd}
 .muted{color:#aaa}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.player,.team{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid #333;flex-wrap:wrap}
+.player-info{flex:1;min-width:160px}
+.small{font-size:12px;color:#aaa}
+.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:18px 0}
+.tabs button{background:#292929;color:white}
+.tabs button.active{background:white;color:#111}
+.section{display:none}
+.section.active{display:block}
 </style>
 </head>
 <body>
 <div class="container">
-<h1>ABL <span style="color:#aaa">YÖNETİM</span></h1>
+<h1>ABL <span style="color:#aaa">YÖNETİM MERKEZİ</span></h1>
 <p class="muted">Özel yönetici paneli</p>
 
 <div class="card" id="login">
@@ -33,94 +42,356 @@ button{padding:13px 20px;background:white;color:black;border:0;border-radius:8px
 <p id="loginMessage" class="muted"></p>
 </div>
 
-<div class="hidden" id="dashboard">
+<div id="dashboard" class="hidden">
+<div class="tabs">
+<button class="active" data-tab="votes">Oy Sıralaması</button>
+<button data-tab="players">Oyuncular</button>
+<button data-tab="teams">Takımlar</button>
+<button id="logoutBtn" class="secondary">Çıkış Yap</button>
+</div>
+
+<section class="section active" id="votes">
 <div class="card">
-<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
 <h2>Oy Sıralaması</h2>
-<button id="logoutBtn">Çıkış Yap</button>
+<button id="refreshVotes">Oyları Yenile</button>
+<div id="voteResults"></div>
+<p id="voteStatus" class="muted"></p>
 </div>
-<p class="muted">Oyuncuların toplam oy sayıları</p>
-<button id="refreshBtn">Listeyi Yenile</button>
-<div id="results"></div>
-<p id="status" class="muted"></p>
+</section>
+
+<section class="section" id="players">
+<div class="card">
+<h2>Oyuncu Ekle</h2>
+<input id="newPlayerName" placeholder="Oyuncu adı">
+<select id="newPlayerPosition">
+<option value="">Pozisyon seç</option>
+<option value="Guard">Guard</option>
+<option value="Forward">Forward</option>
+<option value="Center">Center</option>
+</select>
+<select id="newPlayerTeam"></select>
+<input id="newPlayerNumber" type="number" placeholder="Forma numarası">
+<input id="newPlayerOrder" type="number" placeholder="Liste sırası">
+<button id="addPlayerBtn">Oyuncuyu Ekle</button>
+<p id="playerAddStatus" class="muted"></p>
 </div>
+
+<div class="card">
+<h2>Oyuncuları Düzenle</h2>
+<input id="playerSearch" placeholder="Oyuncu ara...">
+<div id="playerList"></div>
+</div>
+
+<div class="card hidden" id="editPlayerCard">
+<h2>Oyuncu Düzenle</h2>
+<input id="editPlayerName" placeholder="Oyuncu adı">
+<select id="editPlayerPosition">
+<option value="Guard">Guard</option>
+<option value="Forward">Forward</option>
+<option value="Center">Center</option>
+</select>
+<select id="editPlayerTeam"></select>
+<input id="editPlayerNumber" type="number" placeholder="Forma numarası">
+<input id="editPlayerOrder" type="number" placeholder="Liste sırası">
+<select id="editPlayerActive">
+<option value="true">Aktif</option>
+<option value="false">Pasif</option>
+</select>
+<button id="savePlayerBtn">Değişiklikleri Kaydet</button>
+<button class="secondary" id="cancelPlayerBtn">İptal</button>
+<p id="playerEditStatus" class="muted"></p>
+</div>
+</section>
+
+<section class="section" id="teams">
+<div class="card">
+<h2>Yeni Takım Ekle</h2>
+<input id="newTeamName" placeholder="Takım adı">
+<input id="newTeamCode" placeholder="Takım kodu (örnek: ABL)">
+<button id="addTeamBtn">Takımı Ekle</button>
+<p id="teamAddStatus" class="muted"></p>
+</div>
+
+<div class="card">
+<h2>Takımları Düzenle</h2>
+<div id="teamList"></div>
+</div>
+</section>
 </div>
 </div>
 
 <script>
 const SUPABASE_URL = "https://qpffmtsatvrytbdpiwlr.supabase.co";
 const SUPABASE_KEY = "sb_publishable_WidSr0q-qLpq9YS63tPrFw__vWJO0uk";
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let teams = [];
+let players = [];
+let editingPlayerId = null;
 
-const loginBox = document.getElementById("login");
-const dashboard = document.getElementById("dashboard");
-const loginMessage = document.getElementById("loginMessage");
-const statusText = document.getElementById("status");
-const results = document.getElementById("results");
+const $ = id => document.getElementById(id);
 
-function showDashboard(show) {
-  loginBox.classList.toggle("hidden", show);
-  dashboard.classList.toggle("hidden", !show);
+function message(id,text){ $(id).textContent=text; }
+
+function showDashboard(show){
+  $("login").classList.toggle("hidden",show);
+  $("dashboard").classList.toggle("hidden",!show);
 }
 
-async function loadVotes() {
-  statusText.textContent = "Oylar yükleniyor...";
-  results.innerHTML = "";
-
-  const { data, error } = await db.rpc("admin_vote_totals");
-
-  if (error) {
-    statusText.textContent = "Veriler alınamadı: " + error.message;
-    return;
-  }
-
-  data.forEach((player, index) => {
-    const row = document.createElement("div");
-    row.className = "player";
-
-    const name = document.createElement("span");
-    name.textContent = (index + 1) + ". " + player.player_name;
-
-    const count = document.createElement("span");
-    count.className = "count";
-    count.textContent = player.total_votes + " oy";
-
-    row.append(name, count);
-    results.appendChild(row);
-  });
-
-  statusText.textContent = data.length + " oyuncu listelendi.";
+function escapeHTML(value){
+  return String(value ?? "").replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[c]);
 }
 
-document.getElementById("loginBtn").addEventListener("click", async () => {
-  loginMessage.textContent = "Giriş kontrol ediliyor...";
+async function loadData(){
+  const {data,error}=await db.rpc("admin_list_data");
+  if(error){alert("Veriler alınamadı: "+error.message);return false;}
+  teams=data.teams || [];
+  players=data.players || [];
+  fillTeamSelects();
+  renderPlayers();
+  renderTeams();
+  return true;
+}
 
-  const { error } = await db.auth.signInWithPassword({
-    email: document.getElementById("email").value.trim(),
-    password: document.getElementById("password").value
+function fillTeamSelects(){
+  ["newPlayerTeam","editPlayerTeam"].forEach(id=>{
+    const select=$(id);
+    select.replaceChildren();
+    teams.forEach(team=>{
+      const option=document.createElement("option");
+      option.value=team.id;
+      option.textContent=team.name;
+      select.appendChild(option);
+    });
+  });
+}
+
+function renderPlayers(){
+  const search=$("playerSearch").value.toLocaleLowerCase("tr");
+  const list=$("playerList");
+  list.replaceChildren();
+
+  players.filter(p=>
+    String(p.name).toLocaleLowerCase("tr").includes(search)
+  ).forEach(p=>{
+    const row=document.createElement("div");
+    row.className="player";
+
+    const info=document.createElement("div");
+    info.className="player-info";
+
+    const name=document.createElement("strong");
+    name.textContent=p.name;
+
+    const detail=document.createElement("div");
+    detail.className="small";
+    detail.textContent=(p.team_name || "Takımsız")+" · "+(p.position || "Pozisyon yok")+" · #"+(p.jersey_number ?? "-")+" · "+(p.is_active?"Aktif":"Pasif");
+
+    info.append(name,detail);
+
+    const edit=document.createElement("button");
+    edit.textContent="Düzenle";
+    edit.onclick=()=>openPlayerEditor(p.id);
+
+    row.append(info,edit);
+    list.appendChild(row);
+  });
+}
+
+function renderTeams(){
+  const list=$("teamList");
+  list.replaceChildren();
+
+  teams.forEach(team=>{
+    const row=document.createElement("div");
+    row.className="team";
+
+    const name=document.createElement("strong");
+    name.textContent=team.name+" ("+team.code+")";
+
+    const edit=document.createElement("button");
+    edit.textContent="Düzenle";
+    edit.onclick=()=>editTeam(team);
+
+    row.append(name,edit);
+    list.appendChild(row);
+  });
+}
+
+function openPlayerEditor(id){
+  const p=players.find(x=>x.id===id);
+  if(!p)return;
+
+  editingPlayerId=id;
+  $("editPlayerCard").classList.remove("hidden");
+  $("editPlayerName").value=p.name || "";
+  $("editPlayerPosition").value=p.position || "Guard";
+  $("editPlayerTeam").value=p.team_id || "";
+  $("editPlayerNumber").value=p.jersey_number ?? "";
+  $("editPlayerOrder").value=p.display_order ?? 0;
+  $("editPlayerActive").value=String(p.is_active);
+  message("playerEditStatus","");
+  $("editPlayerCard").scrollIntoView({behavior:"smooth"});
+}
+
+async function loadVotes(){
+  message("voteStatus","Oylar yükleniyor...");
+  const {data,error}=await db.rpc("admin_vote_totals");
+  if(error){message("voteStatus","Hata: "+error.message);return;}
+
+  const list=$("voteResults");
+  list.replaceChildren();
+
+  data.forEach((p,i)=>{
+    const row=document.createElement("div");
+    row.className="player";
+    const name=document.createElement("span");
+    name.textContent=(i+1)+". "+p.player_name;
+    const count=document.createElement("strong");
+    count.textContent=p.total_votes+" oy";
+    row.append(name,count);
+    list.appendChild(row);
   });
 
-  if (error) {
-    loginMessage.textContent = "Giriş başarısız: " + error.message;
+  message("voteStatus",data.length+" oyuncu listelendi.");
+}
+
+$("loginBtn").onclick=async()=>{
+  message("loginMessage","Giriş kontrol ediliyor...");
+  const {error}=await db.auth.signInWithPassword({
+    email:$("email").value.trim(),
+    password:$("password").value
+  });
+  if(error){message("loginMessage","Giriş başarısız: "+error.message);return;}
+
+  const {data}=await db.rpc("admin_list_data");
+  if(!data){
+    await db.auth.signOut();
+    message("loginMessage","Bu hesap yönetici yetkisine sahip değil.");
     return;
   }
 
   showDashboard(true);
+  await loadData();
   await loadVotes();
-});
+};
 
-document.getElementById("logoutBtn").addEventListener("click", async () => {
+$("logoutBtn").onclick=async()=>{
   await db.auth.signOut();
   showDashboard(false);
+};
+
+document.querySelectorAll("[data-tab]").forEach(btn=>{
+  btn.onclick=()=>{
+    document.querySelectorAll("[data-tab]").forEach(b=>b.classList.remove("active"));
+    document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+    btn.classList.add("active");
+    $(btn.dataset.tab).classList.add("active");
+  };
 });
 
-document.getElementById("refreshBtn").addEventListener("click", loadVotes);
+$("addTeamBtn").onclick=async()=>{
+  const name=$("newTeamName").value.trim();
+  const code=$("newTeamCode").value.trim();
+  if(!name||!code){message("teamAddStatus","Takım adı ve kodu gerekli.");return;}
 
-db.auth.getSession().then(({ data }) => {
-  if (data.session) {
-    showDashboard(true);
-    loadVotes();
+  const {error}=await db.rpc("admin_add_team",{p_name:name,p_code:code});
+  if(error){message("teamAddStatus","Hata: "+error.message);return;}
+
+  $("newTeamName").value="";
+  $("newTeamCode").value="";
+  message("teamAddStatus","Takım başarıyla eklendi!");
+  await loadData();
+};
+
+$("addPlayerBtn").onclick=async()=>{
+  const name=$("newPlayerName").value.trim();
+  const position=$("newPlayerPosition").value;
+  const teamId=$("newPlayerTeam").value;
+  const number=$("newPlayerNumber").value;
+  const order=$("newPlayerOrder").value;
+
+  if(!name||!position||!teamId||number===""||order===""){
+    message("playerAddStatus","Lütfen bütün alanları doldur.");return;
+  }
+
+  const {error}=await db.rpc("admin_add_player",{
+    p_name:name,
+    p_position:position,
+    p_team_id:teamId,
+    p_jersey_number:Number(number),
+    p_display_order:Number(order)
+  });
+
+  if(error){message("playerAddStatus","Hata: "+error.message);return;}
+
+  $("newPlayerName").value="";
+  $("newPlayerNumber").value="";
+  $("newPlayerOrder").value="";
+  message("playerAddStatus","Oyuncu başarıyla eklendi!");
+  await loadData();
+};
+
+$("savePlayerBtn").onclick=async()=>{
+  if(!editingPlayerId)return;
+
+  const {error}=await db.rpc("admin_update_player",{
+    p_id:editingPlayerId,
+    p_name:$("editPlayerName").value.trim(),
+    p_position:$("editPlayerPosition").value,
+    p_team_id:$("editPlayerTeam").value,
+    p_jersey_number:Number($("editPlayerNumber").value),
+    p_display_order:Number($("editPlayerOrder").value),
+    p_is_active:$("editPlayerActive").value==="true"
+  });
+
+  if(error){message("playerEditStatus","Hata: "+error.message);return;}
+
+  message("playerEditStatus","Oyuncu güncellendi!");
+  await loadData();
+  $("editPlayerCard").classList.add("hidden");
+  editingPlayerId=null;
+};
+
+$("cancelPlayerBtn").onclick=()=>{
+  $("editPlayerCard").classList.add("hidden");
+  editingPlayerId=null;
+};
+
+$("playerSearch").oninput=renderPlayers;
+$("refreshVotes").onclick=loadVotes;
+
+async function editTeam(team){
+  const name=prompt("Takım adı:",team.name);
+  if(name===null)return;
+  const code=prompt("Takım kodu:",team.code);
+  if(code===null)return;
+  if(!name.trim()||!code.trim()){alert("Takım adı ve kodu boş olamaz.");return;}
+
+  const {error}=await db.rpc("admin_update_team",{
+    p_id:team.id,
+    p_name:name.trim(),
+    p_code:code.trim()
+  });
+
+  if(error){alert("Takım güncellenemedi: "+error.message);return;}
+  alert("Takım güncellendi!");
+  await loadData();
+}
+
+db.auth.getSession().then(async({data})=>{
+  if(data.session){
+    const {data:adminData,error}=await db.rpc("admin_list_data");
+    if(!error&&adminData){
+      showDashboard(true);
+      await loadData();
+      await loadVotes();
+    }else{
+      await db.auth.signOut();
+      showDashboard(false);
+    }
   }
 });
 </script>
