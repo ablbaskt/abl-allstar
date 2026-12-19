@@ -1,0 +1,128 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ABL Yönetim Paneli</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090909;color:white;font-family:Arial,sans-serif;padding:25px}
+.container{max-width:850px;margin:45px auto}
+h1{letter-spacing:2px}
+.card{background:#171717;border:1px solid #333;border-radius:14px;padding:24px;margin-top:20px}
+input{width:100%;padding:14px;margin:8px 0;background:#222;color:white;border:1px solid #444;border-radius:8px}
+button{padding:13px 20px;background:white;color:black;border:0;border-radius:8px;font-weight:bold;cursor:pointer;margin-top:10px}
+.hidden{display:none}
+.player{display:flex;justify-content:space-between;gap:15px;padding:15px;border-bottom:1px solid #333}
+.count{font-weight:bold;color:#ddd}
+.muted{color:#aaa}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>ABL <span style="color:#aaa">YÖNETİM</span></h1>
+<p class="muted">Özel yönetici paneli</p>
+
+<div class="card" id="login">
+<h2>Yönetici Girişi</h2>
+<input id="email" type="email" placeholder="E-posta adresin">
+<input id="password" type="password" placeholder="Şifren">
+<button id="loginBtn">Giriş Yap</button>
+<p id="loginMessage" class="muted"></p>
+</div>
+
+<div class="hidden" id="dashboard">
+<div class="card">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+<h2>Oy Sıralaması</h2>
+<button id="logoutBtn">Çıkış Yap</button>
+</div>
+<p class="muted">Oyuncuların toplam oy sayıları</p>
+<button id="refreshBtn">Listeyi Yenile</button>
+<div id="results"></div>
+<p id="status" class="muted"></p>
+</div>
+</div>
+</div>
+
+<script>
+const SUPABASE_URL = "https://qpffmtsatvrytbdpiwlr.supabase.co";
+const SUPABASE_KEY = "sb_publishable_WidSr0q-qLpq9YS63tPrFw__vWJO0uk";
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const loginBox = document.getElementById("login");
+const dashboard = document.getElementById("dashboard");
+const loginMessage = document.getElementById("loginMessage");
+const statusText = document.getElementById("status");
+const results = document.getElementById("results");
+
+function showDashboard(show) {
+  loginBox.classList.toggle("hidden", show);
+  dashboard.classList.toggle("hidden", !show);
+}
+
+async function loadVotes() {
+  statusText.textContent = "Oylar yükleniyor...";
+  results.innerHTML = "";
+
+  const { data, error } = await db.rpc("admin_vote_totals");
+
+  if (error) {
+    statusText.textContent = "Veriler alınamadı: " + error.message;
+    return;
+  }
+
+  data.forEach((player, index) => {
+    const row = document.createElement("div");
+    row.className = "player";
+
+    const name = document.createElement("span");
+    name.textContent = (index + 1) + ". " + player.player_name;
+
+    const count = document.createElement("span");
+    count.className = "count";
+    count.textContent = player.total_votes + " oy";
+
+    row.append(name, count);
+    results.appendChild(row);
+  });
+
+  statusText.textContent = data.length + " oyuncu listelendi.";
+}
+
+document.getElementById("loginBtn").addEventListener("click", async () => {
+  loginMessage.textContent = "Giriş kontrol ediliyor...";
+
+  const { error } = await db.auth.signInWithPassword({
+    email: document.getElementById("email").value.trim(),
+    password: document.getElementById("password").value
+  });
+
+  if (error) {
+    loginMessage.textContent = "Giriş başarısız: " + error.message;
+    return;
+  }
+
+  showDashboard(true);
+  await loadVotes();
+});
+
+document.getElementById("logoutBtn").addEventListener("click", async () => {
+  await db.auth.signOut();
+  showDashboard(false);
+});
+
+document.getElementById("refreshBtn").addEventListener("click", loadVotes);
+
+db.auth.getSession().then(({ data }) => {
+  if (data.session) {
+    showDashboard(true);
+    loadVotes();
+  }
+});
+</script>
+</body>
+</html>
