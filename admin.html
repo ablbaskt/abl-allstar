@@ -22,6 +22,9 @@ button.danger{background:#8c2929;color:white}
 .player,.team{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid #333;flex-wrap:wrap}
 .player-info{flex:1;min-width:160px}
 .small{font-size:12px;color:#aaa}
+.media-input{display:block;width:100%;margin:9px 0;padding:10px;background:#222;color:#ddd;border:1px solid #444;border-radius:8px}
+.media-preview{display:block;max-width:130px;max-height:130px;object-fit:contain;margin:10px 0;border-radius:8px;border:1px solid #444}
+.team-media{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:1}
 .tabs{display:flex;gap:7px;flex-wrap:wrap;margin:18px 0}
 .tabs button{background:#292929;color:white}
 .tabs button.active{background:white;color:#111}
@@ -84,6 +87,11 @@ button.danger{background:#8c2929;color:white}
 
 <div class="card hidden" id="editPlayerCard">
 <h2>Oyuncu Düzenle</h2>
+<label for="playerPhotoFile">Oyuncu Fotoğrafı</label>
+<input class="media-input" id="playerPhotoFile" type="file" accept="image/*">
+<img id="playerPhotoPreview" class="media-preview hidden" alt="Oyuncu fotoğrafı önizleme">
+<button type="button" id="uploadPlayerPhotoBtn">Fotoğrafı Yükle</button>
+<p id="playerPhotoStatus" class="muted"></p>
 <input id="editPlayerName" placeholder="Oyuncu adı">
 <select id="editPlayerPosition">
 <option value="Guard">Guard</option>
@@ -147,8 +155,18 @@ function escapeHTML(value){
 async function loadData(){
   const {data,error}=await db.rpc("admin_list_data");
   if(error){alert("Veriler alınamadı: "+error.message);return false;}
-  teams=data.teams || [];
-  players=data.players || [];
+  const [teamMediaResult, playerMediaResult] = await Promise.all([
+    db.from("teams").select("id,logo_url"),
+    db.from("players").select("id,photo_url")
+  ]);
+  if(teamMediaResult.error || playerMediaResult.error){
+    alert("Fotoğraf/logo bilgileri alınamadı: "+(teamMediaResult.error || playerMediaResult.error).message);
+    return false;
+  }
+  const teamMedia = new Map((teamMediaResult.data || []).map(x=>[x.id,x.logo_url]));
+  const playerMedia = new Map((playerMediaResult.data || []).map(x=>[x.id,x.photo_url]));
+  teams=(data.teams || []).map(t=>({...t,logo_url:teamMedia.get(t.id) || null}));
+  players=(data.players || []).map(p=>({...p,photo_url:playerMedia.get(p.id) || null}));
   fillTeamSelects();
   renderPlayers();
   renderTeams();
@@ -208,14 +226,38 @@ function renderTeams(){
     const row=document.createElement("div");
     row.className="team";
 
+    const info=document.createElement("div");
+    info.className="team-media";
+    if(team.logo_url){
+      const logo=document.createElement("img");
+      logo.src=team.logo_url;
+      logo.alt=team.name+" logosu";
+      logo.className="media-preview";
+      logo.style.width="64px";
+      logo.style.height="64px";
+      info.appendChild(logo);
+    }
     const name=document.createElement("strong");
     name.textContent=team.name+" ("+team.code+")";
+    info.appendChild(name);
+
+    const logoInput=document.createElement("input");
+    logoInput.type="file";
+    logoInput.accept="image/*";
+    logoInput.className="media-input";
+    logoInput.style.maxWidth="230px";
+    logoInput.setAttribute("aria-label",team.name+" logo dosyası");
+    logoInput.onchange=()=>{
+      const file=logoInput.files && logoInput.files[0];
+      if(file) uploadTeamLogo(team.id,file);
+    };
+    info.appendChild(logoInput);
 
     const edit=document.createElement("button");
     edit.textContent="Düzenle";
     edit.onclick=()=>editTeam(team);
 
-    row.append(name,edit);
+    row.append(info,edit);
     list.appendChild(row);
   });
 }
@@ -232,8 +274,54 @@ function openPlayerEditor(id){
   $("editPlayerNumber").value=p.jersey_number ?? "";
   $("editPlayerOrder").value=p.display_order ?? 0;
   $("editPlayerActive").value=String(p.is_active);
+  $("playerPhotoFile").value="";
+  if(p.photo_url){
+    $("playerPhotoPreview").src=p.photo_url;
+    $("playerPhotoPreview").classList.remove("hidden");
+  }else{
+    $("playerPhotoPreview").removeAttribute("src");
+    $("playerPhotoPreview").classList.add("hidden");
+  }
+  message("playerPhotoStatus","");
   message("playerEditStatus","");
   $("editPlayerCard").scrollIntoView({behavior:"smooth"});
+}
+
+async function uploadImage(folder,file){
+  if(!file.type || !file.type.startsWith("image/")) throw new Error("Lütfen bir görsel dosyası seç.");
+  if(file.size > 5 * 1024 * 1024) throw new Error("Görsel en fazla 5 MB olabilir.");
+  const extension=(file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g,"") || "jpg";
+  const path=folder+"/"+crypto.randomUUID()+"."+extension;
+  const {error}=await db.storage.from("abl-media").upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type});
+  if(error) throw error;
+  const {data}=db.storage.from("abl-media").getPublicUrl(path);
+  return data.publicUrl;
+}
+
+$("uploadPlayerPhotoBtn").onclick=async()=>{
+  const file=$("playerPhotoFile").files && $("playerPhotoFile").files[0];
+  if(!editingPlayerId){message("playerPhotoStatus","Önce bir oyuncu seç.");return;}
+  if(!file){message("playerPhotoStatus","Önce fotoğraf seç.");return;}
+  message("playerPhotoStatus","Fotoğraf yükleniyor...");
+  try{
+    const url=await uploadImage("players",file);
+    const {error}=await db.rpc("admin_set_player_photo",{p_id:editingPlayerId,p_photo_url:url});
+    if(error) throw error;
+    message("playerPhotoStatus","Fotoğraf başarıyla yüklendi!");
+    $("playerPhotoPreview").src=url;
+    $("playerPhotoPreview").classList.remove("hidden");
+    await loadData();
+  }catch(error){message("playerPhotoStatus","Yükleme hatası: "+error.message);}
+};
+
+async function uploadTeamLogo(teamId,file){
+  try{
+    const url=await uploadImage("teams",file);
+    const {error}=await db.rpc("admin_set_team_logo",{p_id:teamId,p_logo_url:url});
+    if(error) throw error;
+    alert("Takım logosu başarıyla yüklendi!");
+    await loadData();
+  }catch(error){alert("Logo yüklenemedi: "+error.message);}
 }
 
 async function loadVotes(){
