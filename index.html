@@ -321,6 +321,32 @@ input::placeholder { color: #9299a3; }
   font-weight: bold;
 }
 
+.player-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  margin: 14px 0 12px;
+  border-radius: 7px;
+  border: 1px solid #505762;
+  background: #101216;
+}
+
+.team-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.team-logo {
+  width: 27px;
+  height: 27px;
+  object-fit: contain;
+  border-radius: 4px;
+  background: #fff;
+  padding: 2px;
+}
+
 .player h3 {
   margin: 15px 0 7px;
   font-size: 18px;
@@ -609,9 +635,9 @@ let selected = null;
 async function loadData() {
   try {
     const [teamResult, playerResult] = await Promise.all([
-      db.from("teams").select("id,name,code").order("name"),
+      db.from("teams").select("id,name,code,logo_url").order("name"),
       db.from("players")
-        .select("id,name,position,team_id,jersey_number,is_active")
+        .select("id,name,position,team_id,jersey_number,is_active,photo_url")
         .eq("is_active", true)
         .order("display_order")
     ]);
@@ -680,12 +706,32 @@ function renderPlayers() {
 
     top.append(number, tag);
 
+    const photo = document.createElement("img");
+    photo.className = "player-photo";
+    photo.alt = p.name;
+    photo.loading = "lazy";
+    if(p.photo_url){
+      photo.src = p.photo_url;
+    }else{
+      photo.style.display = "none";
+    }
+
     const name = document.createElement("h3");
     name.textContent = p.name;
 
     const teamName = document.createElement("div");
-    teamName.className = "team";
-    teamName.textContent = team ? team.name : "Takım belirtilmemiş";
+    teamName.className = "team team-line";
+    if(team && team.logo_url){
+      const teamLogo = document.createElement("img");
+      teamLogo.className = "team-logo";
+      teamLogo.src = team.logo_url;
+      teamLogo.alt = team.name + " logosu";
+      teamLogo.loading = "lazy";
+      teamName.appendChild(teamLogo);
+    }
+    const teamLabel = document.createElement("span");
+    teamLabel.textContent = team ? team.name : "Takım belirtilmemiş";
+    teamName.appendChild(teamLabel);
 
     const position = document.createElement("div");
     position.className = "position";
@@ -696,7 +742,7 @@ function renderPlayers() {
     button.textContent = "BU OYUNCUYA OY VER";
     button.onclick = () => openModal(p);
 
-    card.append(top, name, teamName, position, button);
+    card.append(top, photo, name, teamName, position, button);
     container.appendChild(card);
   });
 }
