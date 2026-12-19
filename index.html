@@ -1,0 +1,287 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ABL ALL-STAR | Oy Ver</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --orange:#ff7628;
+  --navy:#101827;
+  --panel:#192438;
+  --muted:#aab5c6;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--navy);
+  color:white;
+  font-family:Arial,sans-serif;
+}
+header{
+  text-align:center;
+  padding:45px 15px 35px;
+  background:linear-gradient(140deg,#101827,#263d5d);
+  border-bottom:3px solid var(--orange);
+}
+.logo{
+  color:var(--orange);
+  font-size:15px;
+  font-weight:bold;
+  letter-spacing:5px;
+}
+h1{font-size:clamp(38px,8vw,68px);margin:12px 0}
+header p{color:var(--muted)}
+.container{max-width:1100px;margin:auto;padding:25px 16px}
+.stats{
+  display:flex;justify-content:center;gap:35px;
+  margin-bottom:25px;text-align:center;
+}
+.stat strong{display:block;color:var(--orange);font-size:28px}
+.stat span{color:var(--muted);font-size:12px}
+.controls{
+  display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px;
+}
+input,select{
+  background:var(--panel);color:white;
+  border:1px solid #35435a;border-radius:9px;
+  padding:13px;font-size:15px;
+}
+input{flex:1;min-width:180px}
+select{min-width:160px}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(210px,1fr));
+  gap:14px;
+}
+.player{
+  background:var(--panel);
+  border:1px solid #35435a;
+  border-radius:13px;padding:19px;
+  transition:.2s;
+}
+.player:hover{border-color:var(--orange);transform:translateY(-3px)}
+.number{color:var(--orange);font-size:30px;font-weight:bold}
+.player h3{margin:10px 0 5px;font-size:18px}
+.team{color:var(--muted);font-size:13px}
+.position{color:#d4dceb;font-size:12px;margin-top:8px}
+.vote-btn,.submit-btn{
+  width:100%;margin-top:15px;padding:12px;
+  border:0;border-radius:8px;
+  background:var(--orange);color:white;
+  font-weight:bold;font-size:14px;cursor:pointer;
+}
+button:disabled{opacity:.5;cursor:not-allowed}
+.vote-btn:hover,.submit-btn:hover{background:#e85d13}
+#status{text-align:center;color:var(--muted);padding:25px}
+.modal{
+  display:none;position:fixed;inset:0;
+  background:#000b;z-index:5;
+  align-items:center;justify-content:center;padding:15px;
+}
+.modal-box{
+  background:var(--panel);padding:25px;
+  border-radius:15px;width:100%;max-width:400px;
+}
+.modal-box h2{margin-top:0}
+.modal-box input{width:100%;margin:10px 0}
+.close{
+  float:right;background:none;border:0;color:white;
+  font-size:24px;cursor:pointer;
+}
+#message{margin-top:15px;text-align:center;font-size:14px}
+footer{text-align:center;color:var(--muted);padding:30px;font-size:12px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">AMATÖR BASKETBOL LİGİ</div>
+  <h1>ALL-STAR</h1>
+  <p>Yıldızını seç, oyunu kullan!</p>
+</header>
+
+<main class="container">
+  <div class="stats">
+    <div class="stat"><strong id="teamCount">-</strong><span>TAKIM</span></div>
+    <div class="stat"><strong id="playerCount">-</strong><span>OYUNCU</span></div>
+  </div>
+
+  <div class="controls">
+    <input id="search" placeholder="Oyuncu ara...">
+    <select id="teamFilter">
+      <option value="">Bütün Takımlar</option>
+    </select>
+  </div>
+
+  <div id="status">Oyuncular yükleniyor...</div>
+  <div class="grid" id="players"></div>
+</main>
+
+<div class="modal" id="voteModal">
+  <div class="modal-box">
+    <button class="close" onclick="closeModal()">×</button>
+    <h2>Oyunu Kullan</h2>
+    <p id="selectedPlayer"></p>
+    <label>Instagram kullanıcı adın</label>
+    <input id="instagram" placeholder="@kullaniciadi" maxlength="31">
+    <button class="submit-btn" id="submitVote" onclick="submitVote()">OYUMU GÖNDER</button>
+    <div id="message"></div>
+  </div>
+</div>
+
+<footer>ABL ALL-STAR © 2026</footer>
+
+<script>
+const SUPABASE_URL = "https://qpffmtsatvrytbdpiwlr.supabase.co";
+const SUPABASE_KEY = "sb_publishable_WidSr0q-qLpq9YS63tPrFw__vWJO0uk";
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let players = [];
+let teams = [];
+let selected = null;
+
+async function loadData(){
+  try {
+    const [teamResult, playerResult] = await Promise.all([
+      db.from("teams").select("id,name,code").order("name"),
+      db.from("players")
+        .select("id,name,position,team_id,jersey_number,is_active")
+        .eq("is_active",true)
+        .order("display_order")
+    ]);
+
+    if(teamResult.error) throw teamResult.error;
+    if(playerResult.error) throw playerResult.error;
+
+    teams = teamResult.data || [];
+    players = playerResult.data || [];
+
+    document.getElementById("teamCount").textContent=teams.length;
+    document.getElementById("playerCount").textContent=players.length;
+
+    const filter=document.getElementById("teamFilter");
+    teams.forEach(team=>{
+      const option=document.createElement("option");
+      option.value=team.id;
+      option.textContent=team.name;
+      filter.appendChild(option);
+    });
+
+    renderPlayers();
+  } catch(error){
+    document.getElementById("status").textContent =
+      "Veriler yüklenemedi: "+error.message;
+  }
+}
+
+function renderPlayers(){
+  const search=document.getElementById("search").value.toLocaleLowerCase("tr");
+  const teamId=document.getElementById("teamFilter").value;
+  const list=players.filter(p=>{
+    const team=teams.find(t=>t.id===p.team_id);
+    return p.name.toLocaleLowerCase("tr").includes(search)
+      && (!teamId || p.team_id===teamId);
+  });
+
+  const container=document.getElementById("players");
+  container.innerHTML="";
+
+  document.getElementById("status").textContent =
+    list.length ? "" : "Oyuncu bulunamadı.";
+
+  list.forEach(p=>{
+    const team=teams.find(t=>t.id===p.team_id);
+    const card=document.createElement("article");
+    card.className="player";
+
+    const number=document.createElement("div");
+    number.className="number";
+    number.textContent=p.jersey_number ?? "—";
+
+    const name=document.createElement("h3");
+    name.textContent=p.name;
+
+    const teamName=document.createElement("div");
+    teamName.className="team";
+    teamName.textContent=team ? team.name : "Takım belirtilmemiş";
+
+    const position=document.createElement("div");
+    position.className="position";
+    position.textContent=p.position || "Basketbolcu";
+
+    const button=document.createElement("button");
+    button.className="vote-btn";
+    button.textContent="BU OYUNCUYA OY VER";
+    button.onclick=()=>openModal(p);
+
+    card.append(number,name,teamName,position,button);
+    container.appendChild(card);
+  });
+}
+
+function openModal(player){
+  selected=player;
+  document.getElementById("selectedPlayer").textContent=
+    "Seçimin: "+player.name;
+  document.getElementById("instagram").value="";
+  document.getElementById("message").textContent="";
+  document.getElementById("voteModal").style.display="flex";
+}
+
+function closeModal(){
+  document.getElementById("voteModal").style.display="none";
+}
+
+async function submitVote(){
+  if(!selected)return;
+
+  const username=document.getElementById("instagram").value.trim();
+  const button=document.getElementById("submitVote");
+  const message=document.getElementById("message");
+
+  if(!/^@?[a-zA-Z0-9._]{1,30}$/.test(username)){
+    message.textContent="Geçerli bir Instagram kullanıcı adı gir.";
+    return;
+  }
+
+  button.disabled=true;
+  button.textContent="GÖNDERİLİYOR...";
+  message.textContent="";
+
+  try{
+    const {data,error}=await db.rpc("submit_daily_vote",{
+      p_player_id:selected.id,
+      p_instagram_username:username
+    });
+
+    if(error)throw error;
+
+    if(data && data.success){
+      message.textContent="✓ "+data.message;
+      message.style.color="#5cdb91";
+      button.textContent="OY KAYDEDİLDİ";
+    }else{
+      message.textContent=data?.message || "Oy kaydedilemedi.";
+      message.style.color="#ff9b75";
+      button.disabled=false;
+      button.textContent="OYUMU GÖNDER";
+    }
+  }catch(error){
+    message.textContent="Hata: "+error.message;
+    message.style.color="#ff9b75";
+    button.disabled=false;
+    button.textContent="OYUMU GÖNDER";
+  }
+}
+
+document.getElementById("search").addEventListener("input",renderPlayers);
+document.getElementById("teamFilter").addEventListener("change",renderPlayers);
+
+loadData();
+</script>
+</body>
+</html>
